@@ -1,0 +1,25 @@
+name: reviewer-signal
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, synchronize, reopened]
+    # synchronize belongs here: only an event starts a run, and only a run
+    # recommends. Without it, a push after the opening starts no run, so
+    # what it changed is not recommended for.
+    # reopened: one closed and opened again is recommended for as on opening.
+
+# The definition that runs is taken from the pull request, so the PR that
+# triggers it may have changed this file. It therefore asks for nothing: no
+# permission, no checkout, and one echo. Its only purpose is to complete.
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          SHA: ${{ github.sha }}         # test only: the commit and the ref the signal ran on
+          REF: ${{ github.ref }}
+        run: |
+          echo "reviewer-recommend runs when this workflow completes"
+          echo "test: github.sha=$SHA github.ref=$REF"

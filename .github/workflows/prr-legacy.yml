@@ -1,0 +1,48 @@
+name: prr-legacy
+
+on:
+  pull_request_target:
+    types: [opened, ready_for_review, reopened]
+    # To run again when the PR gets new commits, add synchronize: the comment is edited in
+    # place, and reviewers who were already requested stay requested.
+    # reopened: one closed and opened again is recommended for as on opening.
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  recommend:
+    # Drafts wait until they are marked ready for review (the ready_for_review event).
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Runs of one pull request take turns, so that two of them cannot both find
+    # no comment yet and each post one.
+    concurrency:
+      group: reviewer-recommend-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      # Remote action: replace OWNER with the repository owner and pin the full commit SHA.
+      # The action checks out the PR's base commit (full history) itself. Nothing from the
+      # PR is checked out or run.
+      - uses: jixuan1989/pr-reviewer-recommender@a4c8dbbf95c0a1bebe2d6de01ab77c436d4c82dd
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          # top-n: '3'                  # how many reviewers to recommend and request (at least 2)
+          # request-reviewers: 'false'  # post the comment only
+          dry-run: 'true'   # test: nobody is named
+
+      # Vendored form (action.yml, reviewer_recommender/ and LICENSE copied to
+      # .github/actions/reviewer-recommender/): use these two steps instead. The local action
+      # is read from the PR's base commit, so the directory has to exist on the base branch.
+      # The job holds a write token, so actions/checkout is pinned to a commit SHA
+      # here as well, the one action.yml uses.
+      # - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      #   with:
+      #     ref: ${{ github.event.pull_request.base.sha }}
+      #     fetch-depth: 0
+      #     persist-credentials: false
+      # - uses: ./.github/actions/reviewer-recommender
+      #   with:
+      #     github-token: ${{ secrets.GITHUB_TOKEN }}
